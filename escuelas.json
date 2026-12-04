@@ -841,7 +841,7 @@
   "precision": "OSM (nombre coincide)",
   "amie": null,
   "part": null,
-  "directos": null,
+  "directos": 34,
   "indirectos": null,
   "docentes": null,
   "padres": null,
