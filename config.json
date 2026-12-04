@@ -5,6 +5,37 @@
  "hidden": [],
  "custom": [
   {
+   "id": "rb",
+   "name": "Reserva de Biosfera Macizo del Cajas",
+   "group": "prot",
+   "color": "#00897b",
+   "file": "capas/rb.geojson",
+   "on": false,
+   "fill": 0.08,
+   "weight": 2.5,
+   "tip": {
+    "title": "Reserva de Biosfera",
+    "fields": [
+     [
+      "nombre",
+      "Nombre"
+     ],
+     [
+      "prb",
+      "Programa"
+     ],
+     [
+      "fcr",
+      "Creación"
+     ],
+     [
+      "are",
+      "Superficie total (ha)"
+     ]
+    ]
+   }
+  },
+  {
    "id": "pfe",
    "name": "Patrimonio Forestal del Estado (PFE)",
    "group": "prot",
