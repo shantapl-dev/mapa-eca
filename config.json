@@ -1,1 +1,201 @@
-{"v":1,"names":{},"groups":{},"hidden":[],"custom":[]}
+{
+ "v": 1,
+ "names": {},
+ "groups": {},
+ "hidden": [],
+ "custom": [
+  {
+   "id": "pfe",
+   "name": "Patrimonio Forestal del Estado (PFE)",
+   "group": "prot",
+   "color": "#d4a017",
+   "file": "capas/pfe.geojson",
+   "on": false,
+   "fill": 0.3,
+   "tip": {
+    "title": "Patrimonio Forestal del Estado",
+    "fields": [
+     [
+      "nam",
+      "Nombre"
+     ],
+     [
+      "ror",
+      "Registro oficial"
+     ],
+     [
+      "are",
+      "Superficie total (ha)"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "psb",
+   "name": "Áreas bajo conservación (Socio Bosque)",
+   "group": "prot",
+   "color": "#2e8b57",
+   "file": "capas/psb.geojson",
+   "on": false,
+   "fill": 0.35,
+   "weight": 1.5,
+   "tip": {
+    "title": "Socio Bosque",
+    "fields": [
+     [
+      "codcnv",
+      "Convenio"
+     ],
+     [
+      "tpcnv",
+      "Tipo"
+     ],
+     [
+      "fec",
+      "Fecha"
+     ],
+     [
+      "estejc",
+      "Estado"
+     ],
+     [
+      "abc",
+      "Área bajo conservación (ha)"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "zam",
+   "name": "Zona de amortiguamiento",
+   "group": "prot",
+   "color": "#ff7f50",
+   "file": "capas/zam.geojson",
+   "on": false,
+   "fill": 0.12,
+   "weight": 2,
+   "tip": {
+    "title": "Zona de amortiguamiento",
+    "fields": [
+     [
+      "nam",
+      "Área protegida"
+     ],
+     [
+      "map",
+      "Categoría"
+     ],
+     [
+      "are",
+      "Superficie total (ha)"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "rest",
+   "name": "Áreas prioritarias de restauración",
+   "group": "prot",
+   "color": "#ef6548",
+   "file": "capas/rest.geojson",
+   "on": false,
+   "fill": 0.5,
+   "weight": 0.6,
+   "note": "Nivel de prioridad según el MAATE.",
+   "byProp": {
+    "prop": "prioridad",
+    "map": {
+     "MUY ALTA": "#b30000",
+     "ALTA": "#ef6548",
+     "MEDIA": "#fdbb84",
+     "BAJA": "#fdd49e"
+    }
+   },
+   "tip": {
+    "title": "Restauración prioritaria",
+    "fields": [
+     [
+      "prioridad",
+      "Prioridad"
+     ],
+     [
+      "km2",
+      "Superficie en el cantón (km²)"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "pf1",
+   "name": "Vertientes (Pfafstetter nivel 1)",
+   "group": "agua",
+   "color": "#2b8cbe",
+   "file": "capas/pf1.geojson",
+   "on": false,
+   "fill": 0.12,
+   "weight": 2,
+   "byProp": {
+    "prop": "nam",
+    "map": {
+     "VERTIENTE AL AMAZONAS": "#2b8cbe",
+     "VERTIENTE AL PACÍFICO": "#e6550d"
+    }
+   },
+   "tip": {
+    "title": "Unidad hidrográfica nivel 1",
+    "fields": [
+     [
+      "nam",
+      "Vertiente"
+     ],
+     [
+      "tuhp",
+      "Tipo"
+     ],
+     [
+      "cod_pfs",
+      "Código"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "san",
+   "name": "Saneamiento ambiental (puntos)",
+   "group": "otras",
+   "color": "#8e44ad",
+   "file": "capas/san.geojson",
+   "on": false,
+   "radius": 5,
+   "tip": {
+    "title": "Saneamiento ambiental",
+    "fields": [
+     [
+      "nam",
+      "Nombre"
+     ],
+     [
+      "npro",
+      "Proyecto"
+     ],
+     [
+      "bnf",
+      "Beneficiarios"
+     ],
+     [
+      "scs",
+      "Estado"
+     ],
+     [
+      "tper",
+      "Tipo"
+     ],
+     [
+      "fsa",
+      "Fecha"
+     ]
+    ]
+   }
+  }
+ ]
+}
