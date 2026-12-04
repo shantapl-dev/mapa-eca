@@ -6,23 +6,25 @@
 <title>Cantón Cuenca | Mapa de instituciones educativas | Educación Ambiental ETAPA EP</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
-:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b70;--line:#d9d9de;--panel:#f6f6f8;--acc:#e8731a}
-@media (prefers-color-scheme:dark){:root{--bg:#1c1c1e;--fg:#f2f2f4;--mut:#a0a0a8;--line:#3a3a3f;--panel:#26262a}}
+:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b70;--line:#d9d9de;--panel:#f6f6f8;--acc:#e8731a;--sh:0 2px 10px rgba(0,0,0,.28)}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1e;--fg:#f2f2f4;--mut:#a0a0a8;--line:#3a3a3f;--panel:#26262a;--sh:0 2px 12px rgba(0,0,0,.6)}}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--fg)}
 #app{display:flex;height:100%}
-#side{width:340px;max-width:92vw;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--bg);z-index:1200}
-#side header{padding:12px 14px;border-bottom:1px solid var(--line)}
+#side{width:330px;max-width:92vw;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--bg);z-index:1200;transition:margin .2s}
+#side.hide{margin-left:-330px}
+#side header{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:flex-start}
+#side header div{flex:1}
 #side h1{font-size:15px;margin:0 0 2px}
 #side .sub{font-size:12px;color:var(--mut)}
 #ctrl{padding:10px 14px;border-bottom:1px solid var(--line);display:grid;gap:8px}
 #ctrl input[type=search],#ctrl select{width:100%;padding:7px 8px;font-size:13px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
 .row{display:flex;gap:6px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:14px;cursor:pointer;user-select:none}
-.chip input{display:none}
-.chip .dot{width:11px;height:11px;border-radius:50%}
-.chip.off{opacity:.4}
+.chip input{display:none}.chip .dot{width:11px;height:11px;border-radius:50%}.chip.off{opacity:.4}
 #count{font-size:12px;color:var(--mut)}
+#mkey{font-size:11px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
+#mkey .c{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle;background:#777;border:2px solid #fff;box-shadow:0 0 0 1px #777}
 #list{flex:1;overflow:auto;padding:4px 0 24px}
 details.grp>summary{cursor:pointer;padding:8px 14px;font-size:13px;font-weight:bold;background:var(--panel);border-bottom:1px solid var(--line);list-style:none;display:flex;align-items:center;gap:8px}
 details.grp>summary .dot{width:12px;height:12px;border-radius:50%}
@@ -30,33 +32,70 @@ details.grp>summary .dot{width:12px;height:12px;border-radius:50%}
 .item:hover{background:var(--panel)}
 .item small{display:block;color:var(--mut);font-size:11px}
 .item .tag{font-size:10px;padding:1px 5px;border-radius:8px;border:1px solid var(--line);margin-left:4px;color:var(--mut)}
-.item .ficha{display:none;margin-top:6px}
-.item.open .ficha{display:block}
+.item .ficha{display:none;margin-top:6px}.item.open .ficha{display:block}
 #map{flex:1;position:relative}
-#burger{display:none;position:absolute;z-index:1300;top:10px;left:10px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
-.tt{font-size:12px;line-height:1.35;min-width:230px}
-.tt b{font-size:13px}
-.tt .s{color:#666;margin-bottom:4px}
-.tt table{border-collapse:collapse;width:100%}
-.tt td{padding:1px 4px 1px 0;vertical-align:top}
-.tt td:first-child{color:#555;white-space:nowrap}
-.tt .na{color:#999;font-style:italic}
+.ib{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;cursor:pointer;font-size:13px;padding:7px 10px;line-height:1}
+.ib:hover{background:var(--panel)}
+.ib.on{background:#ffe9d2;border-color:var(--acc);color:#222}
+#toggleSide{position:absolute;z-index:1300;top:10px;left:10px;box-shadow:var(--sh)}
+#bar{position:absolute;z-index:1300;top:10px;right:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 120px)}
+#bar>*{box-shadow:var(--sh)}
+#bases{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+#bases button{border:0;background:none;color:var(--fg);padding:8px 10px;font-size:12px;font-weight:bold;cursor:pointer;border-right:1px solid var(--line)}
+#bases button:last-child{border:0}#bases button.on{background:var(--acc);color:#fff}
+#dirty{display:none;background:#16a34a;color:#fff;border-color:#16a34a;font-weight:bold}
+#drawer{position:absolute;z-index:1350;top:54px;right:10px;width:330px;max-width:calc(100% - 20px);max-height:calc(100% - 70px);display:none;flex-direction:column;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh)}
+#drawer.open{display:flex}
+#drawer .hd{display:flex;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);font-weight:bold;font-size:14px;gap:8px}
+#drawer .hd span{flex:1}
+#drawer .bd{overflow:auto;padding:4px 0 8px}
+#drawer .ft{padding:10px 12px;border-top:1px solid var(--line);display:none;gap:6px;flex-wrap:wrap}
+body.adm #drawer .ft{display:flex}
+.gh{padding:10px 12px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:bold;display:flex;align-items:center;gap:6px}
+.gh span{flex:1}
+.gh .x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:13px;padding:2px 6px;border-radius:4px}.gh .x:hover{background:var(--panel);color:var(--fg)}
+.ly{padding:5px 12px;font-size:13px}
+.ly .l1{display:flex;align-items:center;gap:8px}
+.ly input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--acc);flex:none}
+.ly .sw{width:16px;height:12px;border-radius:3px;border:1.5px solid #666;flex:none}
+.ly .nm{flex:1;cursor:pointer;line-height:1.25}
+.ly .x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px}
+.ly .x:hover{background:var(--panel);color:var(--fg)}
+.ly .more{display:none;margin:6px 0 4px 24px;font-size:11.5px;color:var(--mut)}
+.ly.ex .more{display:block}
+.ly .more input[type=range]{width:100%;accent-color:var(--acc)}
+.ly .more .k{display:flex;align-items:center;gap:6px;margin-top:3px}
+.ly .more i{display:inline-block;width:14px;height:10px;border:1px solid #666;border-radius:2px}
+.empty{padding:4px 12px;font-size:12px;color:var(--mut)}
+.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 12px 6px}
+.bgrid button{padding:8px 6px;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;font-size:12px;cursor:pointer}
+.bgrid button.on{border-color:var(--acc);background:#ffe9d2;color:#222;font-weight:bold}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3000;display:none;align-items:center;justify-content:center;padding:14px}
+#modal.open{display:flex}
+#modal .box{background:var(--bg);color:var(--fg);border-radius:12px;padding:18px;width:420px;max-width:100%;max-height:92vh;overflow:auto;box-shadow:var(--sh)}
+#modal h3{margin:0 0 8px;font-size:16px}
+#modal p,#modal li{font-size:12.5px;color:var(--mut);line-height:1.45}
+#modal label{display:block;font-size:12px;margin:10px 0 3px;font-weight:bold}
+#modal input[type=text],#modal input[type=password],#modal select{width:100%;padding:8px;font-size:13px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+#modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+#modal button{padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;font-size:13px}
+#modal button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:bold}
+#modal .err{color:#d33;font-size:12px;margin-top:8px;min-height:14px}
+.tt{font-size:12px;line-height:1.35;min-width:230px;color:#222}
+.tt b{font-size:13px}.tt .s{color:#666;margin-bottom:4px}
+.tt table{border-collapse:collapse;width:100%}.tt td{padding:1px 4px 1px 0;vertical-align:top}
+.tt td:first-child{color:#555;white-space:nowrap}.tt .na{color:#999;font-style:italic}
 .tt .p{margin-top:5px;font-size:11px;color:#555;border-top:1px solid #ddd;padding-top:4px}
 .leaflet-tooltip{white-space:normal;max-width:300px}
-.legend{background:rgba(255,255,255,.93);color:#222;padding:8px 10px;border-radius:6px;font-size:11.5px;line-height:1.5;box-shadow:0 1px 4px rgba(0,0,0,.3)}
-.legend i{display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:middle;border:1px solid #555}
-.legend .c{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:middle;background:#777;border:2px solid #fff;box-shadow:0 0 0 1px #777}
-.tools{background:rgba(255,255,255,.95);padding:6px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.3);display:grid;gap:5px}
-.tools button,.tools label{font-size:12px;padding:5px 8px;border:1px solid #bbb;border-radius:5px;background:#fff;color:#222;cursor:pointer;text-align:center}
-.tools button.on{background:#ffe9d2;border-color:#e8731a}
 .leaflet-container{font-family:Arial,Helvetica,sans-serif}
-@media (max-width:720px){#side{position:absolute;inset:0 auto 0 0;transform:translateX(-100%);transition:transform .2s}#side.show{transform:none}#burger{display:block}}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:8px;font-size:13px;z-index:4000;display:none;max-width:90vw}
+@media (max-width:720px){#drawer{top:96px;max-height:calc(100% - 110px)}#side{position:absolute;inset:0 auto 0 0;margin-left:-100%;height:100%}#side.show{margin-left:0}#side.hide{margin-left:-100%}#bar{max-width:calc(100% - 70px)}}
 </style>
 </head>
 <body>
 <div id="app">
- <aside id="side">
-  <header><h1>Instituciones educativas del Programa</h1><div class="sub">Cantón Cuenca · Educación Ambiental ETAPA EP · 2025-2026</div></header>
+ <aside id="side" class="hide">
+  <header><div><h1>Instituciones educativas del Programa</h1><div class="sub">Cantón Cuenca · Educación Ambiental ETAPA EP · 2025-2026</div></div><button class="ib" id="closeSide" title="Ocultar lista">◀</button></header>
   <div id="ctrl">
     <input id="q" type="search" placeholder="Buscar institución o comunidad">
     <div class="row" id="chipsResp"></div>
@@ -65,11 +104,28 @@ details.grp>summary .dot{width:12px;height:12px;border-radius:50%}
       <select id="fCuenca" style="flex:1"><option value="">Todas las cuencas</option></select>
     </div>
     <div id="count"></div>
+    <div id="mkey"><span><span class="c"></span>Ubicación OSM</span><span><span class="c" style="opacity:.4;border-style:dashed"></span>Aproximada</span><span><span class="c" style="box-shadow:0 0 0 2px #ffd400"></span>Por revisar</span></div>
   </div>
   <div id="list"></div>
  </aside>
- <main id="map"><button id="burger" aria-label="Abrir lista">☰ Lista</button></main>
+ <main id="map">
+  <button class="ib" id="toggleSide" title="Mostrar lista de instituciones">☰ Instituciones</button>
+  <div id="bar">
+   <div id="bases"></div>
+   <button class="ib" id="bLay">🗂 Capas</button>
+   <button class="ib" id="bCoord" title="Clic en el mapa para copiar coordenadas">📍 Coordenadas</button>
+   <button class="ib" id="dirty">⬆ Publicar cambios</button>
+   <button class="ib" id="bAdm" title="Administrador">⚙</button>
+  </div>
+  <div id="drawer">
+   <div class="hd"><span>Capas del mapa</span><button class="ib" id="closeDr">✕</button></div>
+   <div class="bd" id="layers"></div>
+   <div class="ft"><button class="ib" id="bAdd">＋ Agregar capa</button><button class="ib" id="bPub">⬆ Publicar cambios</button><button class="ib" id="bOut">Cerrar sesión</button></div>
+  </div>
+ </main>
 </div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/shpjs@4.0.4/dist/shp.min.js"></script>
 <script>
@@ -93,18 +149,19 @@ function ficha(d,full){
   return h;
 }
 // ---------- mapa ----------
-const map=L.map("map",{zoomControl:true}).setView([-2.93,-79.0],11);
+const map=L.map("map",{zoomControl:false}).setView([-2.93,-79.0],11);
+L.control.zoom({position:"bottomright"}).addTo(map);
 map.createPane("areas").style.zIndex=420;map.createPane("schools").style.zIndex=650;
-const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imágenes: Esri, Maxar, Earthstar Geographics"});
-const lab=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Esri"});
-const satImg=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imágenes: Esri, Maxar, Earthstar Geographics"});const satLab=L.layerGroup([satImg,lab]);
-const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© colaboradores de OpenStreetMap"});
-const topo=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Esri, USGS, NOAA"});
-const rios=L.tileLayer("https://tiles.arcgis.com/tiles/P3ePLMYs2RVChkJx/arcgis/rest/services/Esri_Hydro_Reference_Overlay/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:11,maxZoom:19,opacity:.95,attribution:"Ríos: Esri Hydro Reference Overlay (HydroSHEDS, WWF)"});
-satLab.addTo(map);rios.addTo(map);
-function gj(key,style,tip,extra){return L.geoJSON(LY[key],Object.assign({pane:"areas",style,onEachFeature:(f,l)=>{l.bindTooltip(tip(f.properties),{sticky:true});if(extra)extra(f,l)}},{}))}
+const tl=(u,o)=>L.tileLayer(u,Object.assign({maxZoom:19},o));
+const satImg=tl("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{attribution:"Imágenes: Esri, Maxar, Earthstar Geographics"});
+const lab=tl("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{attribution:"Esri"});
+const satLab=L.layerGroup([satImg,lab]);
+const osm=tl("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© colaboradores de OpenStreetMap"});
+const topo=tl("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",{attribution:"Esri, USGS, NOAA"});
+const rios=tl("https://tiles.arcgis.com/tiles/P3ePLMYs2RVChkJx/arcgis/rest/services/Esri_Hydro_Reference_Overlay/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:11,opacity:.95,attribution:"Ríos: Esri Hydro Reference Overlay (HydroSHEDS, WWF)"});
+function gj(key,style,tip,extra){return L.geoJSON(LY[key],{pane:"areas",style,onEachFeature:(f,l)=>{l.bindTooltip(tip(f.properties),{sticky:true});if(extra)extra(f,l)}})}
 const SNAPC={"Parque Nacional":"#2fbf71","Área Nacional de Recreación":"#a98bff","Refugio de Vida Silvestre":"#8fd14f","Área Protegida Autónoma Descentralizada":"#ffd23f","Área Ecológica de Conservación Municipal":"#ffb347","Área Protegida Comunitaria":"#ff8c69"};
-const snap=gj("snap",f=>({color:SNAPC[f.properties.Categoria]||"#ccc",weight:2.5,fillOpacity:.22}),p=>"<b>"+esc(p.Nombre)+"</b><br>"+esc(p.Categoria)+"<br>"+Math.round(p.Area_ha).toLocaleString("es-EC")+" ha",(f,l)=>{if(["Cajas","Quimsacocha"].includes(f.properties.Nombre))l.bindTooltip(f.properties.Nombre,{permanent:true,direction:"center",className:"leaflet-tooltip"}).openTooltip&&0});
+const snap=gj("snap",f=>({color:SNAPC[f.properties.Categoria]||"#ccc",weight:2.5,fillOpacity:.22}),p=>"<b>"+esc(p.Nombre)+"</b><br>"+esc(p.Categoria)+"<br>"+Math.round(p.Area_ha).toLocaleString("es-EC")+" ha");
 const ramsar=gj("ramsar",()=>({color:"#ffffff",weight:2,dashArray:"6 4",fill:false}),p=>"<b>Sitio Ramsar "+esc(p.nam)+"</b>");
 const bvp=gj("bvp",()=>({color:"#c8a165",weight:1.5,fillOpacity:.18}),p=>"<b>Bosque y vegetación protectores</b><br>"+esc(p.nam));
 const aph=gj("aph",()=>({color:"#35c6f4",weight:2.5,fillOpacity:.25}),p=>"<b>Área de protección hídrica</b><br>"+esc(p.nam)+"<br>"+esc((p.ror||"").slice(0,120)));
@@ -113,14 +170,89 @@ const paute=gj("canton",()=>({color:"#ff4d6d",weight:3,fill:false}),p=>"<b>Lími
 const parr=gj("parroquias",()=>({color:"#ffb347",weight:1.2,dashArray:"4 3",fillOpacity:.02}),p=>"<b>Parroquia "+esc(p.nam)+"</b>");
 const pf6=gj("pf6",()=>({color:"#ffffff",weight:1,fillOpacity:.03}),p=>"Unidad hidrográfica nivel 6<br>"+esc(p.nam.trim()||p.cod_pfs)+" ("+p.cod_pfs+")");
 const pf7=gj("pf7",()=>({color:"#ffe66d",weight:1,fillOpacity:.03}),p=>"Unidad hidrográfica nivel 7<br>"+esc(p.nam.trim()||p.cod_pfs)+" ("+p.cod_pfs+")");
-snap.addTo(map);aph.addTo(map);paute.addTo(map);
-const ctl=L.control.layers({"Satélite":sat,"Satélite con nombres":satLab,"Calles (OpenStreetMap)":osm,"Topográfico":topo},{
- "Ríos y quebradas principales":rios,
- "Áreas protegidas (SNAP): Cajas, Quimsacocha y otras":snap,"Sitio Ramsar Cajas":ramsar,"Áreas de protección hídrica":aph,"Zona de recarga hídrica":zrh,"Bosques y vegetación protectores":bvp,
- "Parroquias (INEC / CONALI)":parr,
- "Límite del cantón Cuenca":paute,"Unidades hidrográficas nivel 6 (áreas de aporte)":pf6,"Unidades hidrográficas nivel 7 (áreas de aporte)":pf7},{collapsed:window.innerWidth<700}).addTo(map);
-const BM=L.control({position:"topleft"});BM.onAdd=()=>{const d=L.DomUtil.create("div","leaflet-bar");d.style.cssText="background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.4)";[["🛰️ Satélite",satLab],["🗺️ Mapa",osm],["⛰️ Topo",topo]].forEach(([t,l])=>{const b=L.DomUtil.create("a","",d);b.href="#";b.textContent=t;b.style.cssText="display:inline-block;width:auto;height:auto;line-height:1;padding:8px 10px;font:600 12px sans-serif;color:#111;text-decoration:none";b.onclick=e=>{e.preventDefault();[sat,satLab,osm,topo].forEach(x=>map.hasLayer(x)&&map.removeLayer(x));l.addTo(map);l.bringToBack&&l.bringToBack()}});L.DomEvent.disableClickPropagation(d);return d};BM.addTo(map);
-let _te=0;satImg.on("tileerror",()=>{if(++_te===5)alert("No se cargan las imágenes satelitales (posible bloqueo de red a server.arcgisonline.com). Usa el botón Mapa.")});
+
+// ---------- registro de capas ----------
+const GROUPS0={prot:"Áreas protegidas y conservación",agua:"Agua e hidrografía",hidro:"Hidrometeorología",lim:"Límites",otras:"Otras capas"};
+const GORDER=["prot","agua","hidro","lim","otras"];
+const REG=[
+ {id:"snap",name:"Áreas protegidas (SNAP)",group:"prot",layer:snap,color:"#2fbf71",on:true,legend:SNAPC},
+ {id:"ramsar",name:"Sitio Ramsar Cajas",group:"prot",layer:ramsar,color:"#ffffff"},
+ {id:"bvp",name:"Bosques y vegetación protectores",group:"prot",layer:bvp,color:"#c8a165"},
+ {id:"rios",name:"Ríos y quebradas principales",group:"agua",layer:rios,color:"#3b82f6",on:true,tile:true,note:"Solo ríos grandes; para quebradas use el mapa Topográfico o Calles."},
+ {id:"aph",name:"Áreas de protección hídrica",group:"agua",layer:aph,color:"#35c6f4",on:true},
+ {id:"zrh",name:"Zona de recarga hídrica",group:"agua",layer:zrh,color:"#7be0a0"},
+ {id:"pf6",name:"Unidades hidrográficas nivel 6",group:"agua",layer:pf6,color:"#ffffff"},
+ {id:"pf7",name:"Unidades hidrográficas nivel 7",group:"agua",layer:pf7,color:"#ffe66d"},
+ {id:"canton",name:"Límite del cantón Cuenca",group:"lim",layer:paute,color:"#ff4d6d",on:true},
+ {id:"parr",name:"Parroquias (INEC / CONALI)",group:"lim",layer:parr,color:"#ffb347"}
+];
+REG.forEach(r=>{r.builtin=true;r.op=1;if(r.on)r.layer.addTo(map)});
+const BASES=[{id:"satLab",name:"🛰️ Satélite",layer:satLab},{id:"sat",name:"Satélite sin nombres",layer:satImg},{id:"osm",name:"🗺️ Calles",layer:osm},{id:"topo",name:"⛰️ Topográfico",layer:topo}];
+let base=BASES[0];base.layer.addTo(map);
+function setBase(b){if(b===base)return;map.removeLayer(base.layer);b.layer.addTo(map);base=b;if(b.layer.bringToBack)b.layer.bringToBack();drawBases()}
+const bb=document.getElementById("bases");
+function drawBases(){bb.innerHTML="";[BASES[0],BASES[2],BASES[3]].forEach(b=>{const x=document.createElement("button");x.textContent=b.name;x.className=b===base?"on":"";x.onclick=()=>setBase(b);bb.appendChild(x)})}
+drawBases();
+let _te=0;satImg.on("tileerror",()=>{if(++_te===6)toast("No cargan las imágenes satelitales (¿red bloqueada?). Use «Calles».")});
+function toast(t,ms){const e=document.getElementById("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",ms||3500)}
+
+// ---------- configuración publicada (config.json) ----------
+let cfg={v:1,names:{},groups:{},hidden:[],custom:[]};
+const GN=g=>cfg.groups[g]||GROUPS0[g]||g;
+function setOp(it,v){it.op=v;const y=it.layer;if(y.setOpacity){y.setOpacity(v)}else if(y.eachLayer){y.eachLayer(l=>{if(!l.setStyle)return;const o=l.options;if(o._fo===undefined){o._fo=o.fillOpacity??.2;o._so=o.opacity??1}l.setStyle({opacity:o._so*v,fillOpacity:o._fo*v})})}}
+async function loadCustom(c){
+  let it=REG.find(r=>r.id===c.id);if(it)return it;
+  it={id:c.id,name:c.name,group:c.group||"otras",color:c.color||"#ffe600",custom:true,file:c.file,op:1,layer:L.layerGroup()};
+  REG.push(it);
+  try{const r=await fetch(c.file+"?t="+Date.now());const data=await r.json();fillCustom(it,data)}catch(e){console.warn("capa no cargada",c.file)}
+  return it}
+function fillCustom(it,data){it.layer.clearLayers();it.data=data;
+  const g=L.geoJSON(data,{pane:"areas",style:()=>({color:it.color,weight:2.5,fillOpacity:.2}),pointToLayer:(f,ll)=>L.circleMarker(ll,{pane:"areas",radius:6,color:"#fff",weight:1.5,fillColor:it.color,fillOpacity:.9}),
+    onEachFeature:(ft,l)=>{const p=ft.properties||{};const k=Object.keys(p).slice(0,6).map(k=>esc(k)+": "+esc(p[k])).join("<br>");if(k)l.bindTooltip(k,{sticky:true})}});
+  it.layer.addLayer(g);it.inner=g}
+async function applyCfg(){
+  for(const c of cfg.custom||[]){const it=await loadCustom(c);it.name=c.name;it.group=c.group||it.group;if(c.on&&!map.hasLayer(it.layer))it.layer.addTo(map)}
+  REG.forEach(r=>{if(cfg.names[r.id])r.name=cfg.names[r.id];if(cfg.hidden.includes(r.id)&&map.hasLayer(r.layer))map.removeLayer(r.layer)});
+  drawLayers()}
+fetch("config.json?t="+Date.now()).then(r=>r.ok?r.json():null).then(j=>{if(j){cfg=Object.assign(cfg,j);cfg.names=cfg.names||{};cfg.groups=cfg.groups||{};cfg.hidden=cfg.hidden||[];cfg.custom=cfg.custom||[]}}).catch(()=>{}).finally(applyCfg);
+
+// ---------- panel de capas ----------
+const drawer=document.getElementById("drawer"),layersEl=document.getElementById("layers");
+const open_=new Set();
+function drawLayers(){
+  layersEl.innerHTML="";
+  const gb=document.createElement("div");gb.className="gh";gb.innerHTML="<span>Mapa base</span>";layersEl.appendChild(gb);
+  const bg=document.createElement("div");bg.className="bgrid";BASES.forEach(b=>{const x=document.createElement("button");x.textContent=b.name;x.className=b===base?"on":"";x.onclick=()=>{setBase(b);drawLayers()};bg.appendChild(x)});layersEl.appendChild(bg);
+  GORDER.forEach(g=>{
+    const items=REG.filter(r=>r.group===g&&!cfg.hidden.includes(r.id));
+    if(!items.length&&!(ADM.on&&g==="hidro"))return;
+    const h=document.createElement("div");h.className="gh";h.innerHTML="<span>"+esc(GN(g))+"</span>";
+    if(ADM.on){const e=document.createElement("button");e.className="x";e.textContent="✎";e.title="Renombrar grupo";e.onclick=()=>{const n=prompt("Nuevo nombre del grupo:",GN(g));if(n&&n.trim()){cfg.groups[g]=n.trim();dirty();drawLayers()}};h.appendChild(e)}
+    layersEl.appendChild(h);
+    if(!items.length){const e=document.createElement("div");e.className="empty";e.textContent="Sin capas todavía. Use «＋ Agregar capa» y elija este grupo.";layersEl.appendChild(e)}
+    items.forEach(it=>{
+      const d=document.createElement("div");d.className="ly"+(open_.has(it.id)?" ex":"");
+      const on=map.hasLayer(it.layer);
+      d.innerHTML='<div class="l1"><input type="checkbox" '+(on?"checked":"")+'><span class="sw" style="background:'+it.color+'55;border-color:'+(it.color==="#ffffff"?"#8a8a8a":it.color)+'"></span><span class="nm">'+esc(it.name)+'</span></div>'+
+       '<div class="more"><div>Transparencia</div><input type="range" min="10" max="100" value="'+Math.round(it.op*100)+'">'+(it.note?'<div style="margin-top:4px">'+esc(it.note)+'</div>':'')+
+       (it.legend?Object.entries(it.legend).map(([k,v])=>'<div class="k"><i style="background:'+v+'99;border-color:'+v+'"></i>'+esc(k)+'</div>').join(""):"")+'</div>';
+      const l1=d.querySelector(".l1");
+      d.querySelector("input[type=checkbox]").onchange=e=>{e.target.checked?it.layer.addTo(map):map.removeLayer(it.layer);if(it.layer.bringToFront&&it.builtin&&!it.tile){}};
+      d.querySelector(".nm").onclick=()=>{open_.has(it.id)?open_.delete(it.id):open_.add(it.id);d.classList.toggle("ex")};
+      d.querySelector("input[type=range]").oninput=e=>setOp(it,e.target.value/100);
+      if(ADM.on){
+        const e1=document.createElement("button");e1.className="x";e1.textContent="✎";e1.title="Renombrar";e1.onclick=()=>{const n=prompt("Nuevo nombre de la capa:",it.name);if(n&&n.trim()){it.name=n.trim();if(it.custom){const c=cfg.custom.find(c=>c.id===it.id);if(c)c.name=it.name}else cfg.names[it.id]=it.name;dirty();drawLayers()}};
+        const e2=document.createElement("button");e2.className="x";e2.textContent="🗑";e2.title="Quitar capa";e2.onclick=()=>{if(!confirm("¿Quitar la capa «"+it.name+"» del mapa?"))return;map.removeLayer(it.layer);
+          if(it.custom){REG.splice(REG.indexOf(it),1);cfg.custom=cfg.custom.filter(c=>c.id!==it.id);pendDel.add(it.file);delete draftFiles[it.id]}else{cfg.hidden.push(it.id)}dirty();drawLayers()};
+        l1.appendChild(e1);l1.appendChild(e2)}
+      layersEl.appendChild(d)})});
+  if(ADM.on&&cfg.hidden.length){const h=document.createElement("div");h.className="gh";h.innerHTML="<span>Capas quitadas</span>";layersEl.appendChild(h);
+    cfg.hidden.forEach(id=>{const it=REG.find(r=>r.id===id);if(!it)return;const d=document.createElement("div");d.className="ly";d.innerHTML='<div class="l1"><span class="nm" style="opacity:.6">'+esc(it.name)+'</span><button class="x">↩ Restaurar</button></div>';d.querySelector("button").onclick=()=>{cfg.hidden=cfg.hidden.filter(x=>x!==id);dirty();drawLayers()};layersEl.appendChild(d)})}
+}
+const bLay=document.getElementById("bLay");
+function toggleDrawer(v){drawer.classList.toggle("open",v);bLay.classList.toggle("on",v);if(v)drawLayers()}
+bLay.onclick=()=>toggleDrawer(!drawer.classList.contains("open"));
+document.getElementById("closeDr").onclick=()=>toggleDrawer(false);
 // ---------- marcadores ----------
 const markers=[];
 function mkStyle(d){const c=COL[d.responsable]||"#777";
@@ -157,22 +289,68 @@ function apply(){
 }
 apply();
 const cb=paute.getBounds();map.fitBounds(cb);map.setMaxBounds(cb.pad(.08));map.setMinZoom(map.getZoom()-1);
-const side=document.getElementById("side");document.getElementById("burger").onclick=()=>side.classList.toggle("show");
-// ---------- leyenda y herramientas ----------
-const leg=L.control({position:"bottomleft"});leg.onAdd=()=>{const d=L.DomUtil.create("div","legend");
-  d.innerHTML='<b>Instituciones</b><br><span class="c"></span>Ubicación OSM (color del responsable)<br><span class="c" style="opacity:.4;border-style:dashed"></span>Ubicación aproximada<br><span class="c" style="box-shadow:0 0 0 2px #ffd400"></span>Por revisar<br><b>Áreas</b><br>'+Object.entries(SNAPC).map(([k,v])=>'<i style="background:'+v+';opacity:.7"></i>'+k).join("<br>")+'<br><i style="background:#35c6f4;opacity:.7"></i>Protección hídrica<br><i style="border:2px solid #ff4d6d;background:none"></i>Límite del cantón Cuenca';
-  return d};leg.addTo(map);
-const tools=L.control({position:"topleft"});tools.onAdd=()=>{const d=L.DomUtil.create("div","tools");
-  d.innerHTML='<button id="bCoord">Obtener coordenadas</button><label>Cargar capa propia<input id="fUp" type="file" accept=".json,.geojson,.zip" style="display:none"></label>';
-  L.DomEvent.disableClickPropagation(d);return d};tools.addTo(map);
-let pick=false;const bc=document.getElementById("bCoord");bc.onclick=()=>{pick=!pick;bc.classList.toggle("on",pick);map.getContainer().style.cursor=pick?"crosshair":""};
+// ---------- barra lateral ----------
+const side=document.getElementById("side");
+function showSide(v){side.classList.toggle("hide",!v);side.classList.toggle("show",v);document.getElementById("toggleSide").style.display=v?"none":"";setTimeout(()=>map.invalidateSize(),230)}
+document.getElementById("toggleSide").onclick=()=>showSide(true);document.getElementById("closeSide").onclick=()=>showSide(false);
+if(innerWidth>720)showSide(true);else showSide(false);setTimeout(()=>{map.invalidateSize();map.fitBounds(paute.getBounds())},350);
+// ---------- coordenadas ----------
+let pick=false;const bc=document.getElementById("bCoord");bc.onclick=()=>{pick=!pick;bc.classList.toggle("on",pick);map.getContainer().style.cursor=pick?"crosshair":"";if(pick)toast("Haga clic en el mapa para ver y copiar las coordenadas")};
 map.on("click",e=>{if(!pick)return;const t=e.latlng.lat.toFixed(6)+", "+e.latlng.lng.toFixed(6);
   L.popup().setLatLng(e.latlng).setContent('<div class="tt"><b>'+t+'</b><br><a href="#" id="cp">Copiar</a></div>').openOn(map);
   setTimeout(()=>{const a=document.getElementById("cp");if(a)a.onclick=ev=>{ev.preventDefault();navigator.clipboard&&navigator.clipboard.writeText(t);a.textContent="Copiado"}},0)});
-document.getElementById("fUp").onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  try{let data;if(/\.zip$/i.test(f.name)){data=await shp(await f.arrayBuffer())}else{data=JSON.parse(await f.text())}
-    const lay=L.geoJSON(data,{pane:"areas",style:()=>({color:"#ffe600",weight:2.5,fillOpacity:.2}),onEachFeature:(ft,l)=>{const p=ft.properties||{};const k=Object.keys(p).slice(0,6).map(k=>esc(k)+": "+esc(p[k])).join("<br>");if(k)l.bindTooltip(k,{sticky:true})}}).addTo(map);
-    ctl.addOverlay(lay,"Capa cargada: "+esc(f.name));map.fitBounds(lay.getBounds())}catch(err){alert("No se pudo leer el archivo. Use GeoJSON o un shapefile en .zip (en coordenadas geográficas WGS84).")}};
+
+// ---------- modo administrador (solo quien tenga la clave puede publicar) ----------
+const ADM={on:false,tok:null};const draftFiles={};const pendDel=new Set();let nDirty=0;
+const RP=(()=>{const h=location.hostname;if(/\.github\.io$/.test(h))return{owner:h.split(".")[0],repo:location.pathname.split("/")[1]||h,branch:"main"};return{owner:"shantapl-dev",repo:"mapa-eca",branch:"main"}})();
+function dirty(){nDirty++;const b=document.getElementById("dirty");b.style.display="";b.textContent="⬆ Publicar cambios ("+nDirty+")"}
+const te=new TextEncoder(),b64=u=>{let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function kdf(pass,salt){const k=await crypto.subtle.importKey("raw",te.encode(pass),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:250000,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function seal(tok,pass){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const c=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},await kdf(pass,salt),te.encode(tok)));return JSON.stringify({s:b64(salt),i:b64(iv),c:b64(c)})}
+async function unseal(blob,pass){const o=JSON.parse(blob);return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(o.i)},await kdf(pass,unb64(o.s)),unb64(o.c)))}
+const KEY="mapaeca_admin";
+const API=p=>"https://api.github.com/repos/"+RP.owner+"/"+RP.repo+(p?"/"+p:"");
+const H=()=>({Authorization:"Bearer "+ADM.tok,Accept:"application/vnd.github+json"});
+async function checkTok(t){const r=await fetch(API(""),{headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"}});if(!r.ok)return false;const j=await r.json();return !!(j.permissions&&j.permissions.push)}
+async function putFile(path,bytes,msg){let sha;const g=await fetch(API("contents/"+path+"?ref="+RP.branch),{headers:H(),cache:"no-store"});if(g.ok)sha=(await g.json()).sha;
+  const r=await fetch(API("contents/"+path),{method:"PUT",headers:H(),body:JSON.stringify({message:msg,content:b64(bytes),branch:RP.branch,sha})});if(!r.ok)throw new Error(path+": "+r.status);}
+async function delFile(path){const g=await fetch(API("contents/"+path+"?ref="+RP.branch),{headers:H(),cache:"no-store"});if(!g.ok)return;const sha=(await g.json()).sha;await fetch(API("contents/"+path),{method:"DELETE",headers:H(),body:JSON.stringify({message:"Quitar capa",sha,branch:RP.branch})})}
+function modal(html){const m=document.getElementById("modal");document.getElementById("mbox").innerHTML=html;m.classList.add("open");return document.getElementById("mbox")}
+const closeModal=()=>document.getElementById("modal").classList.remove("open");
+function setAdmin(on){ADM.on=on;document.body.classList.toggle("adm",on);document.getElementById("bAdm").classList.toggle("on",on);document.getElementById("bAdm").textContent=on?"⚙ Admin":"⚙";if(!on){ADM.tok=null}drawLayers()}
+document.getElementById("bAdm").onclick=()=>{
+  if(ADM.on){toggleDrawer(true);return}
+  if(!window.crypto||!crypto.subtle){modal('<h3>Administrador</h3><p>Este navegador no permite cifrado en esta página. Abra el mapa publicado (https://) y vuelva a intentar.</p><div class="acts"><button onclick="closeModal()">Cerrar</button></div>');return}
+  const saved=localStorage.getItem(KEY);
+  if(saved){const b=modal('<h3>Administrador</h3><p>Escriba su clave para editar el mapa.</p><label>Clave</label><input type="password" id="pw" autofocus><div class="err" id="er"></div><div class="acts"><button onclick="closeModal()">Cancelar</button><button class="pri" id="go">Entrar</button></div><p><a href="#" id="forget" style="color:var(--mut)">Olvidar la clave guardada en este equipo</a></p>');
+    const go=async()=>{try{ADM.tok=await unseal(saved,b.querySelector("#pw").value)}catch(e){b.querySelector("#er").textContent="Clave incorrecta.";return}closeModal();setAdmin(true);toggleDrawer(true);toast("Modo administrador activo")};
+    b.querySelector("#go").onclick=go;b.querySelector("#pw").onkeydown=e=>{if(e.key==="Enter")go()};b.querySelector("#forget").onclick=e=>{e.preventDefault();localStorage.removeItem(KEY);closeModal();toast("Clave olvidada en este equipo")}}
+  else{const b=modal('<h3>Configurar administrador</h3><p>Solo quien tenga un <b>token de GitHub</b> con permiso de escritura en este repositorio puede publicar cambios; los demás solo ven el mapa. Pegue el token una vez y elija una clave corta: el token queda cifrado en este equipo y en adelante solo escribirá la clave.</p><label>Token de GitHub</label><input type="password" id="tk" placeholder="github_pat_…"><label>Clave nueva (mínimo 6 caracteres)</label><input type="password" id="pw"><div class="err" id="er"></div><div class="acts"><button onclick="closeModal()">Cancelar</button><button class="pri" id="go">Guardar y entrar</button></div>');
+    b.querySelector("#go").onclick=async()=>{const t=b.querySelector("#tk").value.trim(),p=b.querySelector("#pw").value;const er=b.querySelector("#er");if(p.length<6){er.textContent="La clave debe tener al menos 6 caracteres.";return}er.textContent="Verificando…";
+      let ok=false;try{ok=await checkTok(t)}catch(e){}if(!ok){er.textContent="El token no es válido o no tiene permiso de escritura en "+RP.owner+"/"+RP.repo+".";return}
+      localStorage.setItem(KEY,await seal(t,p));ADM.tok=t;closeModal();setAdmin(true);toggleDrawer(true);toast("Administrador configurado")}}};
+document.getElementById("bOut").onclick=()=>{if(nDirty&&!confirm("Hay cambios sin publicar. ¿Salir de todos modos?"))return;setAdmin(false);toast("Sesión de administrador cerrada")};
+document.getElementById("bAdd").onclick=()=>{
+  const b=modal('<h3>Agregar capa</h3><label>Archivo (GeoJSON, .json o shapefile .zip en WGS84)</label><input type="file" id="fl" accept=".json,.geojson,.zip"><label>Nombre que verá el público</label><input type="text" id="nm"><label>Grupo</label><select id="gr">'+GORDER.map(g=>'<option value="'+g+'">'+esc(GN(g))+'</option>').join("")+'</select><label>Color</label><input type="color" id="co" value="#ffe600" style="width:60px;height:34px;padding:0"><div class="err" id="er"></div><div class="acts"><button onclick="closeModal()">Cancelar</button><button class="pri" id="go">Agregar</button></div>');
+  b.querySelector("#go").onclick=async()=>{const f=b.querySelector("#fl").files[0],nm=b.querySelector("#nm").value.trim(),er=b.querySelector("#er");if(!f){er.textContent="Elija un archivo.";return}
+    try{let data;if(/\.zip$/i.test(f.name)){data=await shp(await f.arrayBuffer());if(Array.isArray(data)){data={type:"FeatureCollection",features:data.flatMap(d=>d.features)}}}else{data=JSON.parse(await f.text())}
+      const id="c"+Date.now().toString(36);const c={id,name:nm||f.name.replace(/\.[^.]+$/,""),group:b.querySelector("#gr").value,color:b.querySelector("#co").value,file:"capas/"+id+".geojson",on:true};
+      const it={id,name:c.name,group:c.group,color:c.color,custom:true,file:c.file,op:1,layer:L.layerGroup()};REG.push(it);fillCustom(it,data);it.layer.addTo(map);
+      cfg.custom.push(c);draftFiles[id]=JSON.stringify(data);dirty();closeModal();drawLayers();try{map.fitBounds(it.inner.getBounds())}catch(e){}
+      if(draftFiles[id].length>5e6)toast("Archivo grande ("+(draftFiles[id].length/1e6).toFixed(1)+" MB): el mapa tardará más en cargar.",6000)}
+    catch(err){er.textContent="No se pudo leer el archivo. Use GeoJSON o un shapefile en .zip (WGS84)."}}};
+async function publish(){
+  const btn=document.getElementById("bPub");btn.textContent="Publicando…";
+  try{
+    for(const [id,txt] of Object.entries(draftFiles)){if(cfg.custom.some(c=>c.id===id))await putFile("capas/"+id+".geojson",te.encode(txt),"Agregar capa "+id);delete draftFiles[id]}
+    cfg.custom.forEach(c=>{const it=REG.find(r=>r.id===c.id);if(it){c.on=map.hasLayer(it.layer);c.color=it.color}});
+    await putFile("config.json",te.encode(JSON.stringify(cfg,null,1)),"Actualizar configuración del mapa");
+    for(const f of pendDel)await delFile(f);pendDel.clear();
+    nDirty=0;document.getElementById("dirty").style.display="none";toast("Publicado. Los demás lo verán en 1–2 minutos (recargando con Ctrl+F5).",6000)}
+  catch(e){toast("No se pudo publicar: "+e.message,7000)}
+  btn.textContent="⬆ Publicar cambios"}
+document.getElementById("bPub").onclick=publish;document.getElementById("dirty").onclick=publish;
 </script>
 </body>
 </html>
