@@ -25,6 +25,21 @@ html,body{height:100%;margin:0;font-family:Arial,Helvetica,sans-serif;background
 #count{font-size:12px;color:var(--mut)}
 #mkey{font-size:11px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
 #mkey .c{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle;background:#777;border:2px solid #fff;box-shadow:0 0 0 1px #777}
+#tabs{display:flex;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;padding:9px 6px;font-size:13px;font-weight:bold;border:0;border-bottom:3px solid transparent;background:none;color:var(--mut);cursor:pointer}
+#tabs button.on{color:var(--fg);border-bottom-color:var(--acc)}
+#tabInst{display:flex;flex-direction:column;flex:1;min-height:0}
+#tabRes{display:none;flex:1;overflow:auto;padding:12px 14px 28px;font-size:12.5px;line-height:1.45}
+#side.res #tabInst{display:none}#side.res #tabRes{display:block}
+#tabRes h2{font-size:13px;margin:16px 0 6px;text-transform:uppercase;letter-spacing:.03em;color:var(--mut)}
+#tabRes .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tabRes .kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+#tabRes .kpi b{display:block;font-size:22px;line-height:1.1}#tabRes .kpi span{font-size:11px;color:var(--mut)}
+#tabRes .bar{display:grid;grid-template-columns:104px 1fr 44px;gap:6px;align-items:center;margin:3px 0;font-size:12px}
+#tabRes .bar i{display:block;height:10px;border-radius:5px;background:var(--acc)}
+#tabRes .bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+#tabRes .nota{font-size:11px;color:var(--mut);margin-top:4px}
+#tabRes ul{margin:4px 0;padding-left:18px}
 #list{flex:1;overflow:auto;padding:4px 0 24px}
 details.grp>summary{cursor:pointer;padding:8px 14px;font-size:13px;font-weight:bold;background:var(--panel);border-bottom:1px solid var(--line);list-style:none;display:flex;align-items:center;gap:8px}
 details.grp>summary .dot{width:12px;height:12px;border-radius:50%}
@@ -96,6 +111,8 @@ body.adm #drawer .ft{display:flex}
 <div id="app">
  <aside id="side" class="hide">
   <header><div><h1>Instituciones educativas del Programa</h1><div class="sub">Cantón Cuenca · Educación Ambiental ETAPA EP · 2025-2026</div></div><button class="ib" id="closeSide" title="Ocultar lista">◀</button></header>
+  <div id="tabs"><button id="tI" class="on">Instituciones</button><button id="tR">Resumen ejecutivo</button></div>
+  <div id="tabInst">
   <div id="ctrl">
     <input id="q" type="search" placeholder="Buscar institución o comunidad">
     <div class="row" id="chipsResp"></div>
@@ -107,6 +124,8 @@ body.adm #drawer .ft{display:flex}
     <div id="mkey"><span><span class="c"></span>Ubicación OSM</span><span><span class="c" style="opacity:.4;border-style:dashed"></span>Aproximada</span><span><span class="c" style="box-shadow:0 0 0 2px #ffd400"></span>Por revisar</span></div>
   </div>
   <div id="list"></div>
+  </div>
+  <div id="tabRes"></div>
  </aside>
  <main id="map">
   <button class="ib" id="toggleSide" title="Mostrar lista de instituciones">☰ Instituciones</button>
@@ -181,6 +200,31 @@ const heatPts=D.filter(d=>d.lat!=null).map(d=>{const e=estDirectos(d);return[d.l
 const heatMax=Math.max.apply(null,heatPts.map(p=>p[2]));
 const heat=L.heatLayer(heatPts,{radius:38,blur:28,minOpacity:.35,max:heatMax,gradient:HEATG});
 heat.setOpacity=v=>{if(heat._canvas)heat._canvas.style.opacity=v};
+
+// ---------- resumen ejecutivo ----------
+const URB_POB=18806;
+const PARR_URB=[["Baños",3,104],["Bellavista",1,38],["El Batán",1,35],["El Vecino",1,41],["Gil Ramírez Dávalos",2,71],["Huayna-Cápac",2,50],["Machángara",3,102],["San Blas",2,71],["San Joaquín",2,60],["Sucre",3,108],["Turi",1,27],["Yanuncay",5,164]];
+(function(){
+ const f=n=>Math.round(n).toLocaleString("es-EC");
+ const cu=Object.entries(CUENCA),rI=cu.reduce((a,c)=>a+c[1][0],0),rD=cu.reduce((a,c)=>a+c[1][1],0),rP=cu.reduce((a,c)=>a+c[1][2],0);
+ const tI=rI+URBANO[0],tD=rD+URBANO[1],tP=rP+URB_POB;
+ const bars=(rows,max,col)=>rows.map(r=>'<div class="bar"><span>'+esc(r[0])+'</span><i style="width:'+Math.max(2,100*r[1]/max)+'%;'+(col?'background:'+col:'')+'"></i><em>'+f(r[1])+'</em></div>').join("");
+ const cnt=(k)=>{const m={};D.forEach(d=>{m[d[k]||"—"]=(m[d[k]||"—"]||0)+1});return Object.entries(m)};
+ const loc=D.filter(d=>d.lat!==null).length,rev=D.filter(d=>d.lat!==null&&!d.precision.startsWith("OSM")&&!/^Enlace/.test(d.precision)).length;
+ const nRur=D.filter(d=>d.tipo==="Rural").length,nUrb=D.filter(d=>d.tipo==="Urbana").length;
+ const conDir=D.filter(d=>typeof d.directos==="number").length;
+ let h='<div class="kpis"><div class="kpi"><b>'+tI+'</b><span>instituciones educativas</span></div><div class="kpi"><b>'+f(tD)+'</b><span>beneficiarios directos (ecogrupos)</span></div><div class="kpi"><b>'+f(tP)+'</b><span>población estudiantil en las instituciones</span></div><div class="kpi"><b>'+Math.round(100*tD/tP)+'%</b><span>de esa población participa directamente</span></div></div>';
+ h+='<p class="nota">Sistematización 2025-2026 · Educación Ambiental, ETAPA EP · cantón Cuenca.</p>';
+ h+='<h2>Componentes</h2><ul><li><b>Rural (Agua Vida):</b> '+rI+' instituciones, '+f(rD)+' beneficiarios directos de '+f(rP)+' estudiantes, en 5 cuencas hidrográficas.</li><li><b>Urbano (Agua para Todos):</b> '+URBANO[0]+' instituciones, '+f(URBANO[1])+' beneficiarios directos de '+f(URB_POB)+' estudiantes, en 12 parroquias urbanas.</li></ul>';
+ h+='<h2>Beneficiarios directos por cuenca (rural)</h2>'+bars(cu.map(c=>[c[0],c[1][1]]),Math.max.apply(null,cu.map(c=>c[1][1])),"#0072B2");
+ h+='<h2>Beneficiarios directos por parroquia urbana</h2>'+bars(PARR_URB.map(p=>[p[0],p[2]]),Math.max.apply(null,PARR_URB.map(p=>p[2])),"#009E73");
+ h+='<h2>Equipo responsable (instituciones en el mapa)</h2>'+bars(cnt("responsable").map(([k,v])=>[k,v]),Math.max.apply(null,cnt("responsable").map(x=>x[1])));
+ h+='<h2>Estado de la información</h2><ul><li>En el mapa: <b>'+D.length+'</b> instituciones ('+nRur+' rurales, '+nUrb+' urbanas); la sistematización reporta '+tI+(tI>D.length?', por lo que faltan '+(tI-D.length)+' rurales por incorporar':'')+'.</li><li>Ubicadas: <b>'+loc+' de '+D.length+'</b>'+(rev?'; '+rev+' con ubicación aproximada o por revisar':'')+'.</li><li>Estudiantes por institución: '+(conDir?conDir+' de '+D.length+' con dato':'aún sin dato por institución')+'; la capa de calor usa una estimación hasta contar con las cifras.</li><li>Participación 2026-2027: '+D.filter(d=>d.part).length+' de '+D.length+' confirmadas en el Excel.</li></ul>';
+ document.getElementById("tabRes").innerHTML=h;
+ const side=document.getElementById("side"),tI_=document.getElementById("tI"),tR=document.getElementById("tR");
+ tI_.onclick=()=>{side.classList.remove("res");tI_.classList.add("on");tR.classList.remove("on")};
+ tR.onclick=()=>{side.classList.add("res");tR.classList.add("on");tI_.classList.remove("on")};
+})();
 // ---------- registro de capas ----------
 const GROUPS0={prot:"Áreas protegidas y conservación",agua:"Agua e hidrografía",hidro:"Hidrometeorología",lim:"Límites",otras:"Otras capas"};
 const GORDER=["prot","agua","hidro","lim","otras"];
