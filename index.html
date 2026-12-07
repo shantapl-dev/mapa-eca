@@ -254,7 +254,7 @@ function setBase(b){if(b===base)return;map.removeLayer(base.layer);b.layer.addTo
 const bb=document.getElementById("bases");
 function drawBases(){bb.innerHTML="";[BASES[0],BASES[2],BASES[3]].forEach(b=>{const x=document.createElement("button");x.textContent=b.name;x.className=b===base?"on":"";x.onclick=()=>setBase(b);bb.appendChild(x)})}
 drawBases();
-let _te=0;satImg.on("tileerror",()=>{if(++_te===6)toast("No cargan las imágenes satelitales (¿red bloqueada?). Use «Calles».")});
+let _te=0;satImg.on("tileerror",()=>{if(++_te===6){if(base===BASES[0]||base===BASES[1])setBase(BASES[2]);toast("No cargan las imágenes satelitales (¿red bloqueada?). Se cambió a «Calles».",6000)}});
 function toast(t,ms){const e=document.getElementById("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",ms||3500)}
 
 // ---------- configuración publicada (config.json) ----------
