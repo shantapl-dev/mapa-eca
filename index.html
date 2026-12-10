@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cantón Cuenca | Mapa de instituciones educativas | Educación Ambiental ETAPA EP</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
@@ -56,6 +57,13 @@ details.grp>summary .dot{width:12px;height:12px;border-radius:50%}
 .ib{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;cursor:pointer;font-size:13px;padding:7px 10px;line-height:1}
 .ib:hover{background:var(--panel)}
 .ib.on{background:#ffe9d2;border-color:var(--acc);color:#222}
+#hyb{position:absolute;z-index:1300;left:10px;top:52px;display:flex;flex-direction:column;gap:5px}
+.hbt{width:40px;height:40px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;cursor:pointer;box-shadow:var(--sh);display:flex;align-items:center;justify-content:center;padding:0}
+.hbt:hover{background:var(--panel)}.hbt.on{background:var(--acc);border-color:var(--acc);color:#fff}.hbt.pin{outline:2px solid #fff;outline-offset:-4px}
+#hyp{position:absolute;z-index:1290;left:58px;top:52px;width:270px;max-width:calc(100% - 140px);display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#hyp .hn{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh);padding:8px 10px;font-size:12px;line-height:1.35}
+#hyp .pn{font-size:10px;color:var(--acc);font-weight:bold}#hyp .hnt{color:var(--mut);margin-top:3px}
+#hyp .hlg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:5px}#hyp .hlg span{display:flex;align-items:center;gap:4px}#hyp .hlg i{width:14px;height:10px;border-radius:2px;display:inline-block}
 #toggleSide{position:absolute;z-index:1300;top:10px;left:10px;box-shadow:var(--sh)}
 #bar{position:absolute;z-index:1300;top:10px;right:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 120px)}
 #bar>*{box-shadow:var(--sh)}
@@ -277,7 +285,7 @@ window.renderRes=function(){
 map.createPane("wx").style.zIndex=410;
 const GIBS="https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/";
 const hhmm=d=>d.toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",timeZone:"America/Guayaquil"});
-function wxNote(it,t){it.note=t;if(typeof drawLayers==="function"&&document.getElementById("layers"))drawLayers()}
+function wxNote(it,t){it.note=t;if(typeof hyRefresh==="function")hyRefresh();const dr=document.getElementById("drawer");if(dr&&dr.classList.contains("open")&&typeof drawLayers==="function")drawLayers()}
 function mkSat(o){
  const grp=L.layerGroup();let tl=null,back=0,seq=0;
  const it={id:o.id,name:o.name,group:"hidro",layer:grp,color:o.col,tile:true,note:o.nota,legend:o.legend,dop:o.op};
@@ -296,9 +304,9 @@ function mkSat(o){
 let WX=null,WXT=0,WXQ=null;
 function wxPts(){const m=new Map();D.forEach(d=>{if(d.lat==null||d.lon==null)return;m.set(d.lat.toFixed(3)+","+d.lon.toFixed(3),[d.lat,d.lon])});return [...m.values()]}
 function wxLoad(){
- if(WX&&Date.now()-WXT<600000)return Promise.resolve(WX);if(WXQ)return WXQ;
+ if(WX&&Date.now()-WXT<30000)return Promise.resolve(WX);if(WXQ)return WXQ;
  const P=wxPts(),la=P.map(p=>p[0].toFixed(4)).join(","),lo=P.map(p=>p[1].toFixed(4)).join(",");
- const get=u=>fetch(u).then(r=>r.json()).then(j=>{if(j&&j.error)throw new Error(j.reason||"error");return Array.isArray(j)?j:[j]});
+ const get=u=>fetch(u,{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j&&j.error)throw new Error(j.reason||"error");return Array.isArray(j)?j:[j]});
  const fe=e=>({err:String(e&&e.message||e)});
  WXQ=Promise.all([
   get("https://api.open-meteo.com/v1/forecast?latitude="+la+"&longitude="+lo+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code&timezone=auto").catch(fe),
@@ -361,6 +369,27 @@ const HYDRO=[
  mkPt({id:"uv",name:"Rayos UV ahora",wx:"uv",src:"A",unit:"",dec:1,lo:0,hi:12,stops:[[0,"#4caf50"],[3,"#fdd835"],[6,"#fb8c00"],[8,"#e53935"],[11,"#8e24aa"]],nota:"Modelo CAMS. En la sierra de Azuay el UV sube rápido entre las 10:00 y las 15:00.",legend:{"Bajo (0-2)":"#4caf50","Alto (6-7)":"#fb8c00","Extremo (11+)":"#8e24aa"}}),
  mkPt({id:"aqi",name:"Calidad del aire (AQI) ahora",wx:"aqi",src:"A",unit:" AQI",dec:0,lo:0,hi:300,stops:[[0,"#00e400"],[50,"#ffff00"],[100,"#ff7e00"],[150,"#ff0000"],[200,"#8f3f97"],[300,"#7e0023"]],nota:"Modelo CAMS (resolución gruesa, ~40 km). 0-50 buena, 51-100 moderada, 101-150 dañina para grupos sensibles.",legend:{"Buena":"#00e400","Moderada":"#ffff00","Muy dañina":"#8f3f97"}})
 ];
+
+// ---------- barra de íconos a la izquierda: pasar el cursor = ver; clic = fijar; clic de nuevo = quitar ----------
+const HYICO={lah:'<path d="M7 13.5h10a3.8 3.8 0 0 0 .5-7.5A5.2 5.2 0 0 0 7.2 5.2 4.1 4.1 0 0 0 7 13.5z"/><path d="M9 16.5v3M12 16.5v3M15 16.5v3"/>',llu:'<path d="M7 14.5h9.5a3.6 3.6 0 0 0 .4-7.2A5 5 0 0 0 7.3 6.6 4 4 0 0 0 7 14.5z"/><path d="M9 17.5v3M12.5 17.5v3M16 17.5v3"/><path d="M19.5 3.2a4 4 0 0 1 1.8 1.8"/>',tor:'<path d="M13 3L6 13.5h5L10 21l8-11h-5.5z"/>',nub:'<path d="M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.5 4.3 4.3 0 0 0 7 18z"/>',tem:'<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/>',sen:'<path d="M9 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M11 9v7M17 6.5c1.2.8 1.2 2.2 0 3M19.5 5c2 1.6 2 4.4 0 6"/>',hum:'<path d="M12 3.5c3 4 5 6.6 5 9.5a5 5 0 0 1-10 0c0-2.9 2-5.5 5-9.5z"/><path d="M9.8 13.5a2.4 2.4 0 0 0 2 2.2"/>',uv:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',aqi:'<path d="M4 9h11a2.5 2.5 0 1 0-2.5-2.5M4 13h15a2.5 2.5 0 1 1-2.5 2.5M4 17h8"/>'};
+const hyMap=document.getElementById("map"),hyb=document.createElement("div"),hyp=document.createElement("div");hyb.id="hyb";hyp.id="hyp";hyMap.appendChild(hyb);hyMap.appendChild(hyp);
+L.DomEvent.disableClickPropagation(hyb);L.DomEvent.disableScrollPropagation(hyb);
+function hyRefresh(){
+ hyp.innerHTML=HYDRO.filter(it=>map.hasLayer(it.layer)).map(it=>'<div class="hn"><b>'+esc(it.name)+'</b>'+(it.pin?' <span class="pn">fijada</span>':'')+'<div class="hnt">'+esc(it.note||"")+'</div>'+
+  '<div class="hlg">'+Object.entries(it.legend||{}).map(([k,v])=>'<span><i style="background:'+v+'"></i>'+esc(k)+'</span>').join("")+'</div></div>').join("");
+ HYDRO.forEach(it=>{it.btn.classList.toggle("on",map.hasLayer(it.layer));it.btn.classList.toggle("pin",!!it.pin)})}
+HYDRO.forEach(it=>{
+ const b=document.createElement("button");b.className="hbt";b.title=it.name;b.setAttribute("aria-label",it.name);
+ b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(HYICO[it.id]||"")+'</svg>';
+ it.btn=b;it.pin=false;it.hov=false;hyb.appendChild(b);
+ b.onmouseenter=()=>{if(!map.hasLayer(it.layer)){it.hov=true;it.layer.addTo(map)}};
+ b.onmouseleave=()=>{const h=it.hov;it.hov=false;if(h&&!it.pin&&map.hasLayer(it.layer))map.removeLayer(it.layer)};
+ b.onclick=()=>{if(it.pin){it.pin=false;if(map.hasLayer(it.layer))map.removeLayer(it.layer)}else{it.pin=true;it.hov=false;if(!map.hasLayer(it.layer))it.layer.addTo(map)}hyRefresh()};
+ it.layer.on("add",hyRefresh);
+ it.layer.on("remove",()=>{it.pin=false;hyRefresh()})});
+// al volver a la pestaña después de un rato, las capas activas se vuelven a cargar con datos nuevos
+let _hyHid=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){_hyHid=Date.now();return}
+ if(_hyHid&&Date.now()-_hyHid>300000)HYDRO.forEach(it=>{if(map.hasLayer(it.layer)){WXT=0;it.layer.fire("add")}})});
 const GROUPS0={prot:"Áreas protegidas y conservación",agua:"Agua e hidrografía",hidro:"Hidrometeorología",lim:"Límites",otras:"Otras capas"};
 const GORDER=["prot","agua","hidro","lim","otras"];
 const REG=[
