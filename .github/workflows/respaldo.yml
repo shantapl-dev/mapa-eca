@@ -1,0 +1,23 @@
+name: Respaldo diario de escuelas.json
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copiar escuelas.json a respaldo/ (si cambió)
+        run: |
+          f=respaldo/escuelas_$(date -u +%F).json
+          mkdir -p respaldo
+          if [ ! -f "$f" ] || ! cmp -s escuelas.json "$f"; then
+            cp escuelas.json "$f"
+            git config user.name "respaldo-eca"
+            git config user.email "respaldo-eca@users.noreply.github.com"
+            git add respaldo
+            git commit -m "Respaldo de escuelas.json $(date -u +%F)" && git push
+          fi
