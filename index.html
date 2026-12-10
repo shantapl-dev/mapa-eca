@@ -273,6 +273,94 @@ window.renderRes=function(){
  tR.onclick=()=>{side.classList.add("res");tR.classList.add("on");tI_.classList.remove("on")};
 };renderRes();
 // ---------- registro de capas ----------
+// ---------- capas hidrometeorológicas (mismas fuentes que el mapa de rutas logísticas) ----------
+map.createPane("wx").style.zIndex=410;
+const GIBS="https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/";
+const hhmm=d=>d.toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit",timeZone:"America/Guayaquil"});
+function wxNote(it,t){it.note=t;if(typeof drawLayers==="function"&&document.getElementById("layers"))drawLayers()}
+function mkSat(o){
+ const grp=L.layerGroup();let tl=null,back=0,seq=0;
+ const it={id:o.id,name:o.name,group:"hidro",layer:grp,color:o.col,tile:true,note:o.nota,legend:o.legend,dop:o.op};
+ function load(){
+  if(tl)grp.removeLayer(tl);
+  const T=new Date(Date.now()-(o.lag+back*o.step)*60000);T.setUTCMinutes(Math.floor(T.getUTCMinutes()/o.step)*o.step,0,0);
+  const iso=T.toISOString().slice(0,19)+"Z",my=++seq;let ok=0;
+  tl=L.tileLayer(GIBS+o.tile+"/default/"+iso+"/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",{pane:"wx",opacity:it.op*o.op,maxNativeZoom:6,maxZoom:19,attribution:o.cred});
+  tl.on("tileload",()=>{if(++ok===1&&my===seq)wxNote(it,"Imagen de las "+hhmm(T)+" (hora Ecuador). "+o.nota)});
+  tl.on("load",()=>{if(my!==seq)return;if(!ok){if(back<o.tries){back++;load()}else wxNote(it,"Sin imagen disponible (la red puede estar bloqueando NASA GIBS). "+o.nota)}});
+  grp.addLayer(tl)}
+ grp.on("add",()=>{back=0;load()});grp.on("remove",()=>{seq++});
+ grp.setOpacity=v=>{if(tl)tl.setOpacity(v*o.op)};
+ return it}
+// datos puntuales (Open-Meteo) en cada institución
+let WX=null,WXT=0,WXQ=null;
+function wxPts(){const m=new Map();D.forEach(d=>{if(d.lat==null||d.lon==null)return;m.set(d.lat.toFixed(3)+","+d.lon.toFixed(3),[d.lat,d.lon])});return [...m.values()]}
+function wxLoad(){
+ if(WX&&Date.now()-WXT<600000)return Promise.resolve(WX);if(WXQ)return WXQ;
+ const P=wxPts(),la=P.map(p=>p[0].toFixed(4)).join(","),lo=P.map(p=>p[1].toFixed(4)).join(",");
+ const get=u=>fetch(u).then(r=>r.json()).then(j=>{if(j&&j.error)throw new Error(j.reason||"error");return Array.isArray(j)?j:[j]});
+ const fe=e=>({err:String(e&&e.message||e)});
+ WXQ=Promise.all([
+  get("https://api.open-meteo.com/v1/forecast?latitude="+la+"&longitude="+lo+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code&timezone=auto").catch(fe),
+  get("https://api.open-meteo.com/v1/forecast?latitude="+la+"&longitude="+lo+"&current=cape&timezone=auto").catch(fe),
+  get("https://air-quality-api.open-meteo.com/v1/air-quality?latitude="+la+"&longitude="+lo+"&current=us_aqi,uv_index&timezone=auto").catch(fe)
+ ]).then(([a,c,b])=>{
+  const w={errF:a.err||null,errC:c.err||null,errA:b.err||null,tF:null,tC:null,tA:null,pts:P,vals:[]};
+  P.forEach((p,i)=>{const o={},x=a.err?null:(a[i]&&a[i].current),y=b.err?null:(b[i]&&b[i].current),z=c.err?null:(c[i]&&c[i].current);
+   if(x){o.t=x.temperature_2m;o.rh=x.relative_humidity_2m;o.at=x.apparent_temperature;o.pr=x.precipitation;o.wc=x.weather_code;w.tF=x.time}
+   if(z){o.cape=z.cape;w.tC=z.time}
+   if(y){o.aqi=y.us_aqi;o.uv=y.uv_index;w.tA=y.time}w.vals.push(o)});
+  WX=w;WXT=Date.now();WXQ=null;return w}).catch(e=>{WXQ=null;throw e});
+ return WXQ}
+const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function lut(stops,lo,hi){const out=[];for(let k=0;k<256;k++){const v=lo+(hi-lo)*k/255;let a=stops[0],b=stops[stops.length-1];for(let q=0;q<stops.length-1;q++)if(v>=stops[q][0]&&v<=stops[q+1][0]){a=stops[q];b=stops[q+1];break}
+ const t=b[0]===a[0]?0:Math.min(1,Math.max(0,(v-a[0])/(b[0]-a[0])));const A=hexRgb(a[1]),B=hexRgb(b[1]);out.push([0,1,2].map(i=>Math.round(A[i]+(B[i]-A[i])*t)))}return out}
+function wxHeat(o,P,vals){
+ const pts=P.map((p,i)=>({la:p[0],lo:p[1],v:vals[i]})).filter(p=>p.v!=null&&!isNaN(p.v));if(!pts.length)return null;
+ const pad=.15,la0=Math.min(...pts.map(p=>p.la))-pad,la1=Math.max(...pts.map(p=>p.la))+pad,lo0=Math.min(...pts.map(p=>p.lo))-pad,lo1=Math.max(...pts.map(p=>p.lo))+pad;
+ const cw=300,ch=Math.max(60,Math.round(cw*(la1-la0)/(lo1-lo0))),cv=document.createElement("canvas");cv.width=cw;cv.height=ch;
+ const cx=cv.getContext("2d"),im=cx.createImageData(cw,ch),LT=lut(o.stops,o.lo,o.hi),kx=111.32*Math.cos(-2.9*Math.PI/180),ky=110.57;
+ for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){
+  const la=la1-(j+.5)/ch*(la1-la0),lo=lo0+(i+.5)/cw*(lo1-lo0);let sw=0,sv=0,dm=1e9;
+  for(const p of pts){const dx=(p.lo-lo)*kx,dy=(p.la-la)*ky,d2=dx*dx+dy*dy;if(d2<dm)dm=d2;const w=1/(d2+4);sw+=w;sv+=w*p.v}
+  const v=sv/sw,d=Math.sqrt(dm);let a=d<8?.66:d>25?0:.66*(25-d)/17;if(o.zero)a*=Math.min(1,Math.max(0,(v-.05)/o.zero));
+  const k=Math.max(0,Math.min(255,Math.round((v-o.lo)/(o.hi-o.lo)*255))),c=LT[k],q=(j*cw+i)*4;im.data[q]=c[0];im.data[q+1]=c[1];im.data[q+2]=c[2];im.data[q+3]=Math.round(a*255)}
+ cx.putImageData(im,0,0);return {url:cv.toDataURL("image/png"),bounds:[[la0,lo0],[la1,lo1]]}}
+function mkPt(o){
+ const grp=L.layerGroup();let ov=null,seq=0;
+ const it={id:o.id,name:o.name,group:"hidro",layer:grp,color:o.stops[3]?o.stops[3][1]:o.stops[0][1],tile:true,note:o.nota,legend:o.legend};
+ const f=(v,d)=>v.toFixed(d).replace(".",",");
+ grp.on("add",()=>{const my=++seq;wxNote(it,"Cargando datos…");
+  wxLoad().then(w=>{if(my!==seq)return;
+   const err=o.src==="F"?w.errF:(o.src==="C"?w.errC:w.errA);
+   if(err){wxNote(it,/limit/i.test(err)?"El servicio de datos (Open-Meteo) llegó a su límite diario. Intente más tarde.":"Sin datos: "+err+" (¿red bloqueada?).");return}
+   const vals=w.vals.map(x=>x[o.wx]),ok=vals.filter(v=>v!=null&&!isNaN(v));if(!ok.length){wxNote(it,"Sin datos.");return}
+   const h=wxHeat(o,w.pts,vals);if(ov)grp.removeLayer(ov);
+   ov=L.imageOverlay(h.url,h.bounds,{pane:"wx",opacity:it.op,interactive:false,attribution:"Clima: Open-Meteo.com"});grp.addLayer(ov);
+   if(o.storm)w.vals.forEach((x,i)=>{if(x.wc>=95)grp.addLayer(L.circleMarker(w.pts[i],{pane:"wx",radius:9,color:"#d50000",weight:3,fill:false,interactive:false}))});
+   const t=o.src==="F"?w.tF:(o.src==="C"?w.tC:w.tA),mn=Math.min(...ok),mx=Math.max(...ok),av=ok.reduce((a,b)=>a+b,0)/ok.length;
+   wxNote(it,"Datos de las "+(t?t.slice(11,16):"-")+" (hora Ecuador). En las instituciones: "+f(mn,o.dec)+" a "+f(mx,o.dec)+o.unit+" (promedio "+f(av,o.dec)+o.unit+"). "+o.nota)
+  }).catch(()=>{if(my===seq)wxNote(it,"Sin conexión a Open-Meteo (¿red bloqueada?). "+o.nota)})});
+ grp.on("remove",()=>{seq++;grp.clearLayers();ov=null});
+ grp.setOpacity=v=>{if(ov)ov.setOpacity(v)};
+ return it}
+const RAMP=(stops,u)=>Object.fromEntries(stops.map(s=>[s[0]+u,s[1]]));
+const TCOL=[[0,"#2c7bb6"],[10,"#abd9e9"],[16,"#ffffbf"],[22,"#fdae61"],[28,"#d7191c"],[35,"#7f0000"]];
+const HYDRO=[
+ mkPt({id:"lah",name:"Lluvia ahora (modelo)",wx:"pr",src:"F",unit:" mm/h",dec:1,lo:0,hi:10,zero:.3,stops:[[0,"#a6dba0"],[.5,"#5aae61"],[1.5,"#ffd92f"],[4,"#f46d43"],[10,"#a50026"]],
+  nota:"Lluvia estimada por el modelo para este momento (no es radar ni estación). Sin color = sin lluvia.",legend:{"Llovizna":"#a6dba0","Moderada":"#ffd92f","Muy fuerte (10+ mm/h)":"#a50026"}}),
+ mkSat({id:"llu",name:"Lluvia (satélite NASA IMERG)",tile:"IMERG_Precipitation_Rate_30min",step:30,lag:330,tries:7,op:.78,cred:"Lluvia: NASA IMERG",col:"#ff8117",
+  nota:"Estimación por satélite, no medida por estaciones. Se publica con ~5 a 6 h de retraso: muestra dónde llovió hace unas horas. Sin color = sin lluvia detectada.",legend:{"Llovizna":"#00764e","Moderada":"#e6ec00","Fuerte":"#ff1313","Muy fuerte":"#580000"}}),
+ mkPt({id:"tor",name:"Tormentas (CAPE ahora)",wx:"cape",src:"C",unit:" J/kg",dec:0,lo:0,hi:4000,storm:1,stops:[[0,"#78c679"],[500,"#ffeb3b"],[1500,"#ff9800"],[2500,"#e53935"],[4000,"#7b1fa2"]],
+  nota:"Energía disponible para tormentas (CAPE) según el modelo; no son rayos detectados. Los círculos rojos marcan instituciones donde el modelo indica tormenta eléctrica ahora.",legend:{"Bajo":"#78c679","Alto":"#ff9800","Muy alto":"#7b1fa2"}}),
+ mkSat({id:"nub",name:"Nubosidad (satélite GOES-East)",tile:"GOES-East_ABI_Band13_Clean_Infrared",step:10,lag:50,tries:5,op:.55,cred:"Nubes: NASA GIBS / NOAA GOES",col:"#00e6f1",
+  nota:"Infrarrojo, cada 10 min con ~1 h de retraso. Más frío (azul a rojo) = nube más espesa y desarrollada (probable lluvia). Gris = poca o ninguna nube.",legend:{"Poca nube":"#909090","Mucha nube":"#00e6f1","Nube muy espesa":"#b30000"}}),
+ mkPt({id:"tem",name:"Temperatura ahora",wx:"t",src:"F",unit:" °C",dec:1,lo:0,hi:35,stops:TCOL,nota:"Modelo meteorológico ajustado a la altura de cada institución.",legend:{"0 °C":"#2c7bb6","16 °C":"#ffffbf","35 °C":"#7f0000"}}),
+ mkPt({id:"sen",name:"Sensación térmica ahora",wx:"at",src:"F",unit:" °C",dec:1,lo:0,hi:35,stops:TCOL,nota:"Temperatura percibida (viento y humedad incluidos).",legend:{"0 °C":"#2c7bb6","16 °C":"#ffffbf","35 °C":"#7f0000"}}),
+ mkPt({id:"hum",name:"Humedad relativa ahora",wx:"rh",src:"F",unit:" %",dec:0,lo:20,hi:100,stops:[[20,"#ffffd9"],[40,"#c7e9b4"],[60,"#7fcdbb"],[80,"#2c7fb8"],[100,"#081d58"]],nota:"Porcentaje de humedad del aire según el modelo.",legend:{"Seco (20 %)":"#ffffd9","60 %":"#7fcdbb","Saturado (100 %)":"#081d58"}}),
+ mkPt({id:"uv",name:"Rayos UV ahora",wx:"uv",src:"A",unit:"",dec:1,lo:0,hi:12,stops:[[0,"#4caf50"],[3,"#fdd835"],[6,"#fb8c00"],[8,"#e53935"],[11,"#8e24aa"]],nota:"Modelo CAMS. En la sierra de Azuay el UV sube rápido entre las 10:00 y las 15:00.",legend:{"Bajo (0-2)":"#4caf50","Alto (6-7)":"#fb8c00","Extremo (11+)":"#8e24aa"}}),
+ mkPt({id:"aqi",name:"Calidad del aire (AQI) ahora",wx:"aqi",src:"A",unit:" AQI",dec:0,lo:0,hi:300,stops:[[0,"#00e400"],[50,"#ffff00"],[100,"#ff7e00"],[150,"#ff0000"],[200,"#8f3f97"],[300,"#7e0023"]],nota:"Modelo CAMS (resolución gruesa, ~40 km). 0-50 buena, 51-100 moderada, 101-150 dañina para grupos sensibles.",legend:{"Buena":"#00e400","Moderada":"#ffff00","Muy dañina":"#8f3f97"}})
+];
 const GROUPS0={prot:"Áreas protegidas y conservación",agua:"Agua e hidrografía",hidro:"Hidrometeorología",lim:"Límites",otras:"Otras capas"};
 const GORDER=["prot","agua","hidro","lim","otras"];
 const REG=[
@@ -285,6 +373,7 @@ const REG=[
  {id:"pf6",name:"Unidades hidrográficas nivel 6",group:"agua",layer:pf6,color:"#ffffff"},
  {id:"pf7",name:"Unidades hidrográficas nivel 7",group:"agua",layer:pf7,color:"#ffe66d"},
  {id:"heat",name:"Calor: estudiantes directos ECA 2026-2027",group:"otras",layer:heat,color:"#d7191c",tile:true,note:"Estudiantes directos por institución (2026-2027). Si una institución aún no tiene el dato, se estima con el promedio de su grupo.",legend:{"Menos estudiantes":"#2c7bb6","Intermedio":"#ffffbf","Más estudiantes":"#d7191c"}},
+ ...HYDRO,
  {id:"canton",name:"Límite del cantón Cuenca",group:"lim",layer:paute,color:"#ff4d6d",on:true},
  {id:"parr",name:"Parroquias (INEC / CONALI)",group:"lim",layer:parr,color:"#ffb347"}
 ];
